@@ -3,12 +3,18 @@
 set -euo pipefail
 source_root=$(realpath "${1:?Provide the path to the patched checkout}")
 web=$source_root/apps/web
-dist=$web/dist
 out=$(cd "$(dirname "$0")" && pwd)
-name=J3-Glass-0.1.18.zip
-test -s "$dist/index.html" && test -s "$dist/third-party-licenses.json" || exit 1
+name=$(python3 "$out/ci/render.py" filename)
+test -s "$web/dist/index.html" && test -s "$web/dist/third-party-licenses.json" || exit 1
 stage=$(mktemp -d)
 trap 'rm -rf -- "$stage"' EXIT
+dist=$stage/dist
+for input in "$web/dist" "$source_root/LICENSE" "$web/node_modules/@phosphor-icons/react/LICENSE"; do
+  [[ $(realpath "$input") == "$source_root/"* ]] || exit 1
+done
+test -z "$(find "$web/dist" ! -type f ! -type d -print -quit)"
+mkdir "$dist"
+cp -R "$web/dist/." "$dist/"
 cp "$out/NOTICE.txt" "$dist/NOTICE.txt"
 {
   cat "$source_root/LICENSE"

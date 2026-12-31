@@ -6,7 +6,7 @@ the author of J3 Code. Neither maintains or endorses this distribution.
 Based on T3 Code v0.1.18 by T3 Tools, Inc.
 https://github.com/pingdotgg/t3code/tree/54edf6af83e72fefa86c2977afdd762b9075101c
 Interface, themes and icon adapted from J3 Code by JeremyUlysSoft.
-https://github.com/jeremy-prt/j3-code/tree/a50427060aad9a8f77b6452d77c726f25edc509b
+https://github.com/jeremy-prt/j3-code/tree/11ab8cac29a5983aea6185e6922d11e2e7a9212c
 
-Source and instructions at https://github.com/0x6851/j3-glass/tree/v0.1.18
+Source and instructions at https://github.com/0x6851/j3-glass/tree/v0.1.18-glass.11ab8cac29a5
 See LICENSE.txt and third-party-licenses.json for license notices.

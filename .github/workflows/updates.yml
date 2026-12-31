@@ -1,0 +1,73 @@
+name: Check T3 and J3 updates
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+concurrency:
+  group: j3-update
+  cancel-in-progress: false
+
+jobs:
+  candidate:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Look for stable T3 releases or J3 branch changes
+        id: scan
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 ci/update.py detect
+      - name: Integrate pinned revisions and check the feature list
+        if: steps.scan.outputs.tag != ''
+        run: |
+          python3 ci/update.py prepare
+          python3 ci/test_updates.py
+      - name: Build and test without repository credentials
+        if: steps.scan.outputs.tag != ''
+        env:
+          APP_VERSION: ${{ steps.scan.outputs.version }}
+        run: |
+          marker=$(cat /proc/sys/kernel/random/uuid)
+          echo "::stop-commands::$marker"
+          trap 'echo "::$marker::"' EXIT
+          docker run --rm --shm-size=2g --workdir /work -e APP_VERSION \
+            --mount type=bind,src="$RUNNER_TEMP/build",dst=/work \
+            --mount type=bind,src="$PWD/ci/check.sh",dst=/checks.sh,readonly \
+            node:26-bookworm bash /checks.sh
+      - name: Prepare the guide, screenshots, ZIP and checksum
+        if: steps.scan.outputs.tag != ''
+        run: |
+          python3 ci/render.py candidate
+          ./package.sh "$RUNNER_TEMP/build"
+          name=$(python3 ci/render.py filename)
+          sha256sum --check "$name.sha256"
+          cat "$name.sha256" >> "$GITHUB_STEP_SUMMARY"
+      - name: Save a candidate branch and draft for approval
+        if: steps.scan.outputs.tag != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.scan.outputs.tag }}
+        run: |
+          name=$(python3 ci/render.py filename)
+          branch="candidate/$TAG-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add frontend.patch sources.json published.json README.md NOTICE.txt \
+            docs/{index.html,preview.js,style.css,glass.png,opaque.png,inbox.png}
+          git commit -m "Prepare $TAG for review"
+          gh auth setup-git
+          git push origin "HEAD:refs/heads/$branch"
+          gh release create "$TAG" "$name" "$name.sha256" --draft \
+            --title "J3 Glass $TAG" --target "$(git rev-parse HEAD)" \
+            --notes-file "$RUNNER_TEMP/notes.md"
+          echo "Review branch $branch and draft $TAG before publishing." >> "$GITHUB_STEP_SUMMARY"
+      - name: Flag a blocked update
+        if: failure()
+        run: echo 'Update stopped. Review the failed step before release. The published site is unchanged.' >> "$GITHUB_STEP_SUMMARY"

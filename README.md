@@ -29,7 +29,9 @@ Check **About T3 Code** for version **0.1.18**. This build has been checked in C
 
 ## Inspect or build
 
-The source is a patch against [T3 Code v0.1.18](https://github.com/pingdotgg/t3code/tree/54edf6af83e72fefa86c2977afdd762b9075101c) plus replacement artwork in [overlay](overlay/). It incorporates the interface, themes and icon from [J3 Code by JeremyUlysSoft](https://github.com/jeremy-prt/j3-code/tree/a50427060aad9a8f77b6452d77c726f25edc509b). See [NOTICE.txt](NOTICE.txt) and the [MIT license](LICENSE).
+The [hourly update workflow](UPDATES.md) prepares drafts. The source on this branch can be ahead of the download above. This checkout adds the Projects and Inbox switch, machine colors and project icons.
+
+The source is a patch against [T3 Code v0.1.18](https://github.com/pingdotgg/t3code/tree/54edf6af83e72fefa86c2977afdd762b9075101c) plus replacement artwork in [overlay](overlay/). It incorporates the interface, themes and icon from [J3 Code by JeremyUlysSoft](https://github.com/jeremy-prt/j3-code/tree/11ab8cac29a5983aea6185e6922d11e2e7a9212c). See [NOTICE.txt](NOTICE.txt) and the [MIT license](LICENSE).
 
 From a checkout of this repository, use a Unix shell with Git, Node.js, pnpm, Python 3, zip and sha256sum. See the upstream package manifest for pinned tool versions. Leave the Vite backend address variables unset.
 

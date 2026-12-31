@@ -1,3 +1,4 @@
 *.zip
 *.zip.sha256
 t3-source/
+__pycache__/
