@@ -4924,7 +4924,7 @@ index bb6fb99d1b5d999efee095a0fd8d64a33225d624..ba54573d397370f164a381f15974ab8f
              <SharedTooltipTrigger
                label={gt`Run in terminal`}
 diff --git a/apps/web/src/components/chat/MessagesTimeline.browser.test.tsx b/apps/web/src/components/chat/MessagesTimeline.browser.test.tsx
-index 47b39895750784e812c32f5bc770e91ba2f12bca..d244c596994fb63ba4f82eb6692cbc41a21056be 100644
+index 47b39895750784e812c32f5bc770e91ba2f12bca..32716835aa1d5be9eae99c4457aa6ee7a3b1c53e 100644
 --- a/apps/web/src/components/chat/MessagesTimeline.browser.test.tsx
 +++ b/apps/web/src/components/chat/MessagesTimeline.browser.test.tsx
 @@ -55,7 +55,7 @@ import {
@@ -4983,7 +4983,185 @@ index 47b39895750784e812c32f5bc770e91ba2f12bca..d244c596994fb63ba4f82eb6692cbc41
      await screen.rerender(
        <MessagesTimeline
          {...props}
-@@ -2101,6 +2106,27 @@ describe("MessagesTimeline attachments", () => {
+@@ -1584,8 +1589,18 @@ describe("MessagesTimeline citations", () => {
+     entries,
+     routeThreadKey,
+     citationRequest,
++    syncing = false,
++    working = false,
++    inset = 0,
++    onLoadEarlier,
++    footerHeight = 0,
+   }: {
+     entries: Entry[];
++    syncing?: boolean;
++    working?: boolean;
++    inset?: number;
++    onLoadEarlier?: () => void;
++    footerHeight?: number;
+     routeThreadKey: string;
+     citationRequest: NonNullable<TimelineProps["citationRequest"]> | null;
+   }) {
+@@ -1597,7 +1612,7 @@ describe("MessagesTimeline citations", () => {
+     }>({ threadKey: routeThreadKey, messageId: null });
+     const follow = useTimelineFollow({
+       legendListRef: listRef,
+-      composerTimelineInset: 0,
++      composerTimelineInset: inset,
+       routeThreadKey,
+       activeThreadKey: routeThreadKey,
+       isServerThread: false,
+@@ -1620,6 +1635,16 @@ describe("MessagesTimeline citations", () => {
+           displayThreadKey={routeThreadKey}
+           timelineEntries={entries}
+           citationRequest={citationRequest}
++          contentInsetEndAdjustment={inset}
++          isWorking={working}
++          syncing={syncing}
++          footer={footerHeight ? <div style={{ height: footerHeight }} /> : null}
++          onFooterGrow={follow.onTimelineFooterGrowStable}
++          historyControls={
++            onLoadEarlier
++              ? { hasMoreHistory: true, loading: false, error: null, onLoadEarlier }
++              : undefined
++          }
+           citationHistory={{ _tag: "found" }}
+           liveFollowEnabled={follow.timelineLiveFollowEnabled}
+           onIsAtEndChange={follow.onIsAtEndChangeStable}
+@@ -1636,6 +1661,132 @@ describe("MessagesTimeline citations", () => {
+     );
+   }
+
++  it.each([
++    "cold",
++    "switch",
++    "cached",
++    "working",
++    "footer",
++    "replies",
++    "single",
++    "single-live",
++  ] as const)("opens long history without scrolling through it (%s)", async (scenario) => {
++    setup();
++    const key = baseProps().routeThreadKey;
++    const single = scenario === "single" || scenario === "single-live";
++    const repliesOnly = scenario === "replies" || single;
++    const working = scenario === "working" || repliesOnly;
++    const entries = Array.from({ length: 320 }, (_, i) =>
++      message(
++        `Turn ${i} \n\n${"content ".repeat(20 + (i % 8) * 16)}`,
++        { role: !repliesOnly && i % 2 === 0 ? "user" : "assistant" },
++        `long-${i}`,
++      ),
++    );
++    if (single) {
++      entries.splice(
++        10,
++        310,
++        message(
++          "Long historical answer " + "paragraph ".repeat(1250),
++          { role: "assistant", streaming: false },
++          "long-319",
++        ),
++      );
++    }
++    const load = vi.fn();
++    const view = (rows: Entry[], thread = key, syncing = false, inset = 0) => (
++      <CitationFollowTimeline
++        entries={rows}
++        routeThreadKey={thread}
++        citationRequest={null}
++        syncing={syncing}
++        inset={scenario === "footer" || repliesOnly ? 0 : inset}
++        footerHeight={scenario === "footer" ? inset : 0}
++        working={working}
++        onLoadEarlier={load}
++      />
++    );
++    const frame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
++    const switched = scenario === "switch" || scenario === "footer";
++    const cached = scenario === "cached" || working;
++    const initial = switched ? [message("Another thread")] : cached ? entries.slice(0, 10) : [];
++    await using screen = await renderElement(
++      view(
++        initial,
++        switched ? key + "-other" : key,
++        !switched && (!working || scenario === "single"),
++      ),
++    );
++    const el = screen.container.querySelector<HTMLElement>(".messages-timeline-scroll")!;
++    await frame();
++    await frame();
++    if (cached) await new Promise((resolve) => setTimeout(resolve, 500));
++    const start = performance.now();
++    await screen.rerender(view(entries, key, false, 110));
++    const gaps: number[] = [];
++    let visibleMs = -1;
++    for (let i = 0; i < 90; i++) {
++      await frame();
++      const gap = Math.round(el.scrollHeight - el.clientHeight - el.scrollTop);
++      gaps.push(gap);
++      const last = el
++        .querySelector('[data-timeline-row-id="entry-long-319"]')
++        ?.getBoundingClientRect();
++      const rect = el.getBoundingClientRect();
++      if (
++        last &&
++        last.top < rect.bottom &&
++        last.bottom > rect.top &&
++        visibleMs < 0 &&
++        getComputedStyle(el).visibility === "visible"
++      )
++        visibleMs = Math.round(performance.now() - start);
++      if (gaps.length >= 10 && gaps.slice(-5).every((n) => n <= 1)) break;
++    }
++    const jumps = gaps.filter((gap, i) => gap > 2 && gap !== gaps[i - 1]).length;
++    console.log(
++      "OPEN",
++      scenario,
++      JSON.stringify({ visibleMs, jumps, loads: load.mock.calls.length, gaps }),
++    );
++    expect(visibleMs).toBeGreaterThanOrEqual(0);
++    expect(el.querySelector("[data-revelation]")).toBeNull();
++    expect(jumps).toBeLessThanOrEqual(1);
++    expect(gaps.at(-1)).toBeLessThanOrEqual(1);
++    expect(load).not.toHaveBeenCalled();
++
++    // Read back, then receive another turn. Only a deliberate visit to the top loads history.
++    await act(() => {
++      el.dispatchEvent(new WheelEvent("wheel", { deltaY: -720, bubbles: true }));
++      el.scrollTop -= 900;
++      el.dispatchEvent(new Event("scroll"));
++    });
++    await vi.waitFor(() => expect(screen.button("Scroll to end")).toBeTruthy());
++    const anchor = [...el.querySelectorAll("[data-timeline-row-id]")].find((row) => {
++      const bounds = row.getBoundingClientRect();
++      return (
++        bounds.top <= el.getBoundingClientRect().top + 120 &&
++        bounds.bottom > el.getBoundingClientRect().top + 120
++      );
++    })!;
++    const before = anchor.getBoundingClientRect().top;
++    await screen.rerender(
++      view([...entries, message("Incoming turn", {}, "extra")], key, false, 150),
++    );
++    for (let i = 0; i < 8; i++) await frame();
++    const drift = Math.round(anchor.getBoundingClientRect().top - before);
++    console.log("READ", scenario, JSON.stringify({ drift, loads: load.mock.calls.length }));
++    expect(Math.abs(drift)).toBeLessThanOrEqual(2);
++    expect(load).not.toHaveBeenCalled();
++    await act(() => {
++      el.scrollTop = 240;
++      el.dispatchEvent(new Event("scroll"));
++    });
++    await vi.waitFor(() => expect(load).toHaveBeenCalledTimes(1));
++    console.log("HISTORY", scenario, load.mock.calls.length);
++  });
++
+   it("releases follow when a diagonal wheel over the minimap scrolls the timeline up", async () => {
+     setup();
+     const routeThreadKey = `environment-local:thread-wheel-${Math.random().toString(36).slice(2)}`;
+@@ -2101,6 +2252,27 @@ describe("MessagesTimeline attachments", () => {
      await vi.waitFor(() => expect(one!.isConnected).toBe(false));
    });
  
@@ -5011,7 +5189,7 @@ index 47b39895750784e812c32f5bc770e91ba2f12bca..d244c596994fb63ba4f82eb6692cbc41
    it("opens a viewed image as a gallery of the images beside it", async () => {
      stubbedAsset.url =
        "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=";
-@@ -2118,16 +2144,11 @@ describe("MessagesTimeline attachments", () => {
+@@ -2118,16 +2290,11 @@ describe("MessagesTimeline attachments", () => {
            } as never
          }
        >
@@ -5224,7 +5402,7 @@ index cd148954a782128c8ffbd52d71cedef0a0a4299e..4717502a401bc612e77d260465584825
        // Tool updates rebuild entries; preserve frames for unchanged pages.
        const bh = b as typeof a;
 diff --git a/apps/web/src/components/chat/MessagesTimeline.tsx b/apps/web/src/components/chat/MessagesTimeline.tsx
-index 8d2ee4c0899d013ae45ede4f886073b02813e5f3..87963375eb70fa6f140e613c0a8e3dafe79a7fc1 100644
+index 8d2ee4c0899d013ae45ede4f886073b02813e5f3..9f14c6d45293c03ed33add6e583fd4431d8153c5 100644
 --- a/apps/web/src/components/chat/MessagesTimeline.tsx
 +++ b/apps/web/src/components/chat/MessagesTimeline.tsx
 @@ -109,6 +109,8 @@ import { type AssistantCitationRequest } from "./AssistantCitationSource";
@@ -5245,7 +5423,7 @@ index 8d2ee4c0899d013ae45ede4f886073b02813e5f3..87963375eb70fa6f140e613c0a8e3daf
  import { UserMessageRow } from "./TimelineUserMessageRow";
  import {
    AssistantTimelineRow,
-@@ -778,6 +780,10 @@ const ConversationTimeline = memo(function ConversationTimeline({
+@@ -778,6 +780,31 @@ const ConversationTimeline = memo(function ConversationTimeline({
      revealedMessageId,
    });
    const rows = useStableRows(rawRows, listIdentityKey);
@@ -5253,10 +5431,31 @@ index 8d2ee4c0899d013ae45ede4f886073b02813e5f3..87963375eb70fa6f140e613c0a8e3daf
 +    (row) => row.kind === "message" && row.message.role === "user",
 +  );
 +  const seulEnvoi = messagesEnvoyes.length === 1 ? messagesEnvoyes[0] : undefined;
++  // History can arrive after the cached preview has settled, including a single
++  // completed answer in the same render that switches the thread to live.
++  const catchingUp = syncing || detailBehindShell;
++  const [previousList, setPreviousList] = useState({ count: rows.length, catchingUp });
++  if (previousList.count !== rows.length || previousList.catchingUp !== catchingUp) {
++    setPreviousList({ count: rows.length, catchingUp });
++    const added = rows.length - previousList.count;
++    // A working indicator can follow the final message in the rendered rows.
++    const tail = timelineEntries.at(-1);
++    const replayedAnswer =
++      added === 1 &&
++      tail?.kind === "message" &&
++      tail.message.role === "assistant" &&
++      !tail.message.streaming &&
++      (previousList.catchingUp ||
++        (tail.message.runId === null
++          ? !runlessWorkActive
++          : runningRunId !== null && tail.message.runId !== runningRunId));
++    if (added > 1 || replayedAnswer) setSettlingListIdentity(listIdentityKey);
++  }
++  const loadingHistory = catchingUp || restoringThreadPosition || settlingListIdentity !== null;
    // A long turn can page its user message out; that thread opens at the end like any other.
    const anchorLastUserMessage =
      openAtLastUserMessage &&
-@@ -888,6 +894,16 @@ const ConversationTimeline = memo(function ConversationTimeline({
+@@ -888,6 +915,16 @@ const ConversationTimeline = memo(function ConversationTimeline({
    // The list can attach twice on a cold open; a restore holding the first viewport would
    // release follow where nothing listens.
    const [attachedViewport, setAttachedViewport] = useState<TimelineViewport | null>(null);
@@ -5267,13 +5466,26 @@ index 8d2ee4c0899d013ae45ede4f886073b02813e5f3..87963375eb70fa6f140e613c0a8e3daf
 +    lignes: rows,
 +    enCours: isWorking,
 +    suspendu: findActive || restoringThreadPosition,
-+    synchronise: !syncing,
++    synchronise: !loadingHistory,
 +    premierEnvoiLe: seulEnvoi?.kind === "message" ? seulEnvoi.message.createdAt : null,
 +  });
    const navigateTimeline = () => viewportRef.current?.navigate({ releasesFollow: true });
    const restoreReady = restoringThreadPosition && rows.length > 0;
    const reportLeftEnd = useStableCallback(() => onIsAtEndChange(false));
-@@ -1961,6 +1977,10 @@ const ConversationTimeline = memo(function ConversationTimeline({
+@@ -1381,11 +1418,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
+     !liveFollowEnabled ||
+     fullscreenAppRowId !== null
+       ? false
+-      : isWorking &&
+-          !syncing &&
+-          !prefersReducedMotion &&
+-          settlingListIdentity === null &&
+-          !insetSettling
++      : isWorking && !loadingHistory && !prefersReducedMotion && !insetSettling
+         ? TIMELINE_MAINTAIN_SCROLL_AT_END_SMOOTH
+         : TIMELINE_MAINTAIN_SCROLL_AT_END;
+   // Legend animates every end pin of an animated list and queues resize pins behind a running
+@@ -1961,6 +1994,10 @@ const ConversationTimeline = memo(function ConversationTimeline({
                ListHeaderComponent={listHeader}
                ListFooterComponent={timelineListFooter}
              />
@@ -5284,7 +5496,7 @@ index 8d2ee4c0899d013ae45ede4f886073b02813e5f3..87963375eb70fa6f140e613c0a8e3daf
              {timelineScrollNode ? (
                <TimelineMinimap
                  ref={minimapRef}
-@@ -2147,6 +2167,13 @@ const TimelineRowContent = memo(function TimelineRowContent({ row }: { row: Time
+@@ -2147,6 +2184,13 @@ const TimelineRowContent = memo(function TimelineRowContent({ row }: { row: Time
    const isExpandedToolGroupHeader =
      (row.kind === "work-toggle" || row.kind === "work-live" || row.kind === "thinking") &&
      row.expanded === true;
@@ -5298,7 +5510,7 @@ index 8d2ee4c0899d013ae45ede4f886073b02813e5f3..87963375eb70fa6f140e613c0a8e3daf
  
    return (
      <div
-@@ -2167,14 +2194,14 @@ const TimelineRowContent = memo(function TimelineRowContent({ row }: { row: Time
+@@ -2167,14 +2211,14 @@ const TimelineRowContent = memo(function TimelineRowContent({ row }: { row: Time
                    row.kind === "html-render" ||
                    row.kind === "sent-message" ||
                    row.kind === "home-widget" ||
@@ -5315,7 +5527,7 @@ index 8d2ee4c0899d013ae45ede4f886073b02813e5f3..87963375eb70fa6f140e613c0a8e3daf
        )}
        data-timeline-row-id={row.id}
        data-timeline-row-kind={row.kind}
-@@ -2219,11 +2246,11 @@ const TimelineRowContent = memo(function TimelineRowContent({ row }: { row: Time
+@@ -2219,11 +2263,11 @@ const TimelineRowContent = memo(function TimelineRowContent({ row }: { row: Time
        {row.kind === "html-render" ? <HtmlRenderTimelineRow row={row} /> : null}
        {row.kind === "sent-message" ? <SentMessageTimelineRow row={row} /> : null}
        {row.kind === "home-widget" ? <HomeWidgetTimelineRow /> : null}
@@ -5328,7 +5540,7 @@ index 8d2ee4c0899d013ae45ede4f886073b02813e5f3..87963375eb70fa6f140e613c0a8e3daf
      </div>
    );
  });
-@@ -2400,11 +2427,10 @@ function TurnFoldTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "turn-
+@@ -2400,11 +2444,10 @@ function TurnFoldTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "turn-
            agents={row.agents}
            label={error ? `${row.label} · ${error}` : row.label}
          />
@@ -7880,27 +8092,59 @@ index 93c7d3950436fc1c1f15df01a5ef7be1aef7a7b0..50a9ebb00a802d221ffeb58be58958ef
      });
      if (fork._tag === "Failure") {
 diff --git a/apps/web/src/components/chat/useTimelineFollow.ts b/apps/web/src/components/chat/useTimelineFollow.ts
-index 63ff33d1e3b9b2d56e0c874b669da0c72c484a9d..76641646134ba29e5b6f857dfec00ef7a6be4cc9 100644
+index 63ff33d1e3b9b2d56e0c874b669da0c72c484a9d..4806c1f9d0bf4007d7728a821be5d45d17184ebf 100644
 --- a/apps/web/src/components/chat/useTimelineFollow.ts
 +++ b/apps/web/src/components/chat/useTimelineFollow.ts
-@@ -440,7 +440,7 @@ export function useTimelineFollow(input: TimelineFollowInput) {
+@@ -358,8 +358,7 @@ export function useTimelineFollow(input: TimelineFollowInput) {
+     setShowScrollToBottom(false);
+     setTimelineAnchor(releaseChatTimelineAnchor);
+   };
+-  const scrollToEnd = (animated: boolean = false) => {
+-    followEnd();
++  const alignEnd = (animated: boolean) => {
+     // The anchored end space must be gone before the scroll measures, or the
+     // list lands short of the real end.
+     requestAnimationFrame(() => {
+@@ -380,7 +379,15 @@ export function useTimelineFollow(input: TimelineFollowInput) {
+       );
+     });
+   };
+-  const scrollToEndStable = useStableCallback(scrollToEnd);
++  const scrollToEndStable = useStableCallback((animated: boolean = false) => {
++    followEnd();
++    alignEnd(animated);
++  });
++  // Keep thread restoration in control during layout. Calling followEnd cancels it
++  // and starts a second scroll from the previous thread's position.
++  const alignFollowingEnd = useStableCallback(() => {
++    if (readFollow().mode === "following" && timelineAnchorMessageId === null) alignEnd(false);
++  });
+
+   const boundaryScrollRef = useRef<{
+     key: "Home" | "End";
+@@ -440,8 +447,8 @@ export function useTimelineFollow(input: TimelineFollowInput) {
    useLayoutEffect(() => {
      const grew = composerTimelineInset > followedInsetRef.current;
      followedInsetRef.current = composerTimelineInset;
 -    if (grew && readCurrentFollow().mode === "following") scrollToEndStable();
-+    if (grew && readCurrentFollow().mode === "following") scrollToEndStable(true);
-   }, [composerTimelineInset, readCurrentFollow, scrollToEndStable]);
+-  }, [composerTimelineInset, readCurrentFollow, scrollToEndStable]);
++    if (grew) alignFollowingEnd();
++  }, [composerTimelineInset, alignFollowingEnd]);
  
    const handleNavigation = (navigation: TimelineNavigation) => {
-@@ -567,7 +567,7 @@ export function useTimelineFollow(input: TimelineFollowInput) {
+     cancelBoundaryScroll();
+@@ -566,10 +573,7 @@ export function useTimelineFollow(input: TimelineFollowInput) {
+
    // The list ignores footer layout, so a new queued turn or status line there would land
    // under the composer. Follow it when the reader was following the end.
-   const onTimelineFooterGrow = () => {
+-  const onTimelineFooterGrow = () => {
 -    if (readFollow().mode === "following") scrollToEndStable();
-+    if (readFollow().mode === "following") scrollToEndStable(true);
-   };
-   const onTimelineFooterGrowStable = useStableCallback(onTimelineFooterGrow);
+-  };
+-  const onTimelineFooterGrowStable = useStableCallback(onTimelineFooterGrow);
++  const onTimelineFooterGrowStable = alignFollowingEnd;
  
+   const onIsAtEndChange = (isAtEnd: boolean) => {
+     const scroll = visitScroll();
 diff --git a/apps/web/src/components/j3/ActiviteLisible.tsx b/apps/web/src/components/j3/ActiviteLisible.tsx
 new file mode 100644
 index 0000000000000000000000000000000000000000..a0eee116f20a6b5a3874ba764894fc39c228b56a
@@ -12282,10 +12526,10 @@ index 0000000000000000000000000000000000000000..d73e3fe40c113b5f023461011fc4a6e1
 +});
 diff --git a/apps/web/src/components/j3/useMouvementFil.ts b/apps/web/src/components/j3/useMouvementFil.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..4a781f03fec76f8ee91ff3f65513a1654bfe9bf0
+index 0000000000000000000000000000000000000000..d29b00c610841e0ffbad318150c203a050b976f0
 --- /dev/null
 +++ b/apps/web/src/components/j3/useMouvementFil.ts
-@@ -0,0 +1,90 @@
+@@ -0,0 +1,95 @@
 +import { useLayoutEffect, useRef } from "react";
 +
 +import { useMediaQuery } from "../../hooks/useMediaQuery";
@@ -12335,6 +12579,11 @@ index 0000000000000000000000000000000000000000..4a781f03fec76f8ee91ff3f65513a165
 +      etat.animeJusqua = 0;
 +      etat.enCours = false;
 +      etat.ouverture = true;
++      mouvement.current?.oublier();
++    }
++    if (!synchronise && !etat.ouverture) {
++      etat.ouverture = true;
++      etat.arrivees.clear();
 +      mouvement.current?.oublier();
 +    }
 +    const premierEnvoi =
