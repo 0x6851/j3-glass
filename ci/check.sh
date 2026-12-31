@@ -17,6 +17,8 @@ pnpm exec vp test run --project unit src/components/j3 src/components/chat/Threa
 pnpm exec vp build
 pnpm exec effect-tsgo tsc --noEmit -p .
 pnpm exec vp test run --project browser src/components/chat/J3GlassPreview.browser.test.tsx
+# Timeline tests measure scroll position on each frame. Avoid other suites competing for frames.
+pnpm exec vp test run --project browser src/components/chat/MessagesTimeline
 pnpm exec vp test run --project browser src/components/j3 src/themeCss src/hooks/useTheme \
-  src/components/chat/ComposerCommandMenu src/components/chat/MessagesTimeline \
+  src/components/chat/ComposerCommandMenu \
   src/components/chat/ThreadDetails src/components/Sidebar

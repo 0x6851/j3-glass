@@ -4720,10 +4720,10 @@ index 95d1339f1dfdd0b031b8308f8c800d7070291909..85924e30e168c8e407d4ceeee9d10cb5
            <span role="status" className="px-3 text-sm text-muted-foreground">
 diff --git a/apps/web/src/components/chat/J3GlassPreview.browser.test.tsx b/apps/web/src/components/chat/J3GlassPreview.browser.test.tsx
 new file mode 100644
-index 0000000000000000000000000000000000000000..c665cdc45b32307fb9d726eddfad05df05fe2c6a
+index 0000000000000000000000000000000000000000..1044ca448d39a8136384a5877f7a46c31042cff7
 --- /dev/null
 +++ b/apps/web/src/components/chat/J3GlassPreview.browser.test.tsx
-@@ -0,0 +1,105 @@
+@@ -0,0 +1,108 @@
 +import "~/index.css";
 +import type * as Context from "effect/Context";
 +import { expect, it, vi } from "vite-plus/test";
@@ -4822,6 +4822,9 @@ index 0000000000000000000000000000000000000000..c665cdc45b32307fb9d726eddfad05df
 +  await inbox.click();
 +  await expect.element(inbox).toHaveAttribute("aria-pressed", "true");
 +  await expect.element(projects).toHaveAttribute("aria-pressed", "false");
++  // The sidebar fades out cloned rows when switching views.
++  await expect.poll(() => document.querySelectorAll("li[inert][aria-hidden=true]").length).toBe(0);
++  await new Promise((resolve) => setTimeout(resolve, 350));
 +  await page.screenshot({ path: "j3-inbox-demo.png" });
 +  await projects.click();
 +  await expect.element(projects).toHaveAttribute("aria-pressed", "true");
