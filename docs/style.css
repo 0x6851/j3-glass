@@ -3,6 +3,8 @@
 body,h1,h2,h3,figure,p,ol{margin:0}
 body{isolation:isolate}
 body::before{content:"";position:absolute;inset:0 0 auto;height:clamp(710px,51vw,940px);background:linear-gradient(#101b3000 70%,#0b131f 98%),url(dusk.svg) center top/100% 100% no-repeat;z-index:-1}
+/* Keep the sun round as the mountain backdrop stretches to fit the screen. */
+body::after{content:"";position:absolute;z-index:-1;top:clamp(309px,22.18vw,409px);left:88.89%;transform:translate(-50%,-50%);width:clamp(32px,3.3vw,54px);aspect-ratio:1;border-radius:50%;background:#ffe7ba;box-shadow:0 0 30px #ffc79388}
 a,button{color:inherit;touch-action:manipulation;text-underline-offset:.23em}
 button{cursor:pointer;border:0;background:none;padding:0;font:inherit}
 a:hover,button:hover{color:#fff}
@@ -24,7 +26,7 @@ h1 i{font-family:Georgia,"Times New Roman",serif;font-weight:400;letter-spacing:
 .download{justify-content:center;gap:10px;margin:auto;width:max-content;font-size:16px;line-height:1.25;font-weight:600;color:#101928;background:#fff;border-radius:40px;padding:16px 29px;text-shadow:none;box-shadow:0 2px 4px #091f4026,0 8px 24px #091f4026;transition:transform .18s,box-shadow .18s}
 .download:hover{color:#142948;transform:translateY(-2px);box-shadow:0 4px 8px #091f4026,0 12px 28px #091f4040}
 .download:active{transform:translateY(1px)}
-.meta{margin-top:12px;font-size:13px;font-weight:500;letter-spacing:.005em;color:#fff;text-shadow:0 1px 4px #162745}
+.meta{margin-top:12px;font-size:13px;font-weight:500;letter-spacing:.005em;color:#fff;text-shadow:0 1px 3px #10182e,0 0 10px #10182e}
 .meta span{margin:0 5px}
 figure{width:min(1080px,78%);margin:auto}
 .frame{padding:10px;border-radius:24px;border:1px solid #ffffff45;background:linear-gradient(115deg,#ecf6ff2b,#e3f1ff0d),#0d192d66;backdrop-filter:blur(18px);box-shadow:0 30px 75px #040e1d59,inset 0 1px #fff2}
@@ -78,6 +80,7 @@ html:has(dialog[open]){overflow:hidden}
 }
 @media(max-width:760px){
   body::before{height:630px;background-size:100% 100%,165% 100%;background-position:center,82% top}
+  body::after{top:274px;left:92%;width:30px}
   nav{gap:20px;font-size:13px}
   .hero{padding:44px 16px 28px}
   .hero p{max-width:280px;text-wrap:balance;margin:15px auto 23px}
