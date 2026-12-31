@@ -54,6 +54,7 @@ kbd,code{font:14px ui-monospace,monospace}
 kbd{border:1px solid #ffffff38;border-radius:5px;padding:1px 5px;background:#fff1}
 aside{padding:20px 26px;border-left:2px solid #efbb97;background:#b1cee50b}
 aside p{margin-top:4px}
+aside+aside{margin-top:16px}
 aside a,footer a{color:#dce9fa}
 details{border-bottom:1px solid var(--rule);padding:0 1px}
 details:first-of-type{margin-top:32px;border-top:1px solid var(--rule)}

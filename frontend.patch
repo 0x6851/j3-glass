@@ -7009,10 +7009,15 @@ index f468fe6873b45f092a3e731078aff8eb8254662d..59d2a08b9f6984a0b42e8eb6aa901e89
    autoCompactThreshold?: number | null,
    resolve: MessageResolver = mSource,
 diff --git a/apps/web/src/components/chat/composerCommandKey.test.ts b/apps/web/src/components/chat/composerCommandKey.test.ts
-index be122926bfd7529eaeb2348f31aa1411f5ae9dbb..659958464ad055a1df35c3abf28250b0171f229e 100644
+index be122926bfd7529eaeb2348f31aa1411f5ae9dbb..0c3c4af2c23c5bf90392f5f307b1078fd0241eb1 100644
 --- a/apps/web/src/components/chat/composerCommandKey.test.ts
 +++ b/apps/web/src/components/chat/composerCommandKey.test.ts
-@@ -198,6 +198,13 @@ describe("composer menu arrows", () => {
+@@ -1,2 +1,3 @@
+-import { DEFAULT_RESOLVED_KEYBINDINGS } from "@t3tools/shared/keybindings";
++import { readProfile } from "../j3/desktopProfile";
++import { DEFAULT_RESOLVED_KEYBINDINGS, isMacPlatform } from "@t3tools/shared/keybindings";
+ import { describe, expect, it, vi } from "vite-plus/test";
+@@ -198,6 +199,13 @@ describe("composer menu arrows", () => {
      },
    );
  
@@ -7026,7 +7031,7 @@ index be122926bfd7529eaeb2348f31aa1411f5ae9dbb..659958464ad055a1df35c3abf28250b0
    it("moves the highlight on a plain arrow", () => {
      const { onKey, nudgeComposerMenuHighlight } = setupOpenMenu();
      expect(onKey("ArrowDown", keyEvent("ArrowDown", false))).toBe(true);
-@@ -221,6 +228,15 @@ describe("composer menu arrows", () => {
+@@ -221,6 +229,15 @@ describe("composer menu arrows", () => {
        const { onKey, onSelectComposerItem, submitComposer } = setupOpenMenu({
          sendShortcut: "mod-enter",
          routeKind: "server",
@@ -7042,6 +7047,34 @@ index be122926bfd7529eaeb2348f31aa1411f5ae9dbb..659958464ad055a1df35c3abf28250b0
        });
        expect(onKey("Enter", { ...keyEvent("Enter", false), [modifier]: true })).toBe(true);
        expect(onSelectComposerItem).not.toHaveBeenCalled();
+@@ -231,3 +248,27 @@ describe("composer menu arrows", () => {
+     },
+   );
+ });
++
++it.each([
++  { alternate: false, canSteer: true, expected: "steer" },
++  { alternate: true, canSteer: true, expected: "queue" },
++  { alternate: false, canSteer: false, expected: "queue" },
++])("submits one J3 follow-up ($expected, alternate $alternate)", ({ alternate, canSteer, expected }) => {
++  const { input, submitComposer } = setup("Keep this follow-up", false);
++  const onKey = composerCommandKeyHandler({
++    ...input,
++    routeKind: "server",
++    phase: "running",
++    canSteer,
++    followUpBehavior: readProfile(null).followUpBehavior,
++  });
++  const event = keyEvent("Enter", false);
++  const mac = isMacPlatform(navigator.platform);
++  const send = { ...event, metaKey: alternate && mac, ctrlKey: alternate && !mac };
++  expect(onKey("Enter", send)).toBe(true);
++  onKey("Enter", { ...send, repeat: true });
++  expect(submitComposer.mock.calls).toEqual([
++    [undefined, expected, alternate ? "alternate" : "foreground"],
++  ]);
++  expect(input.promptRef.current).toBe("Keep this follow-up");
++});
 diff --git a/apps/web/src/components/chat/composerCommandKey.ts b/apps/web/src/components/chat/composerCommandKey.ts
 index fb77443b6b944d9556fae419be7370ed726bed5e..6d14b7241dfa506373ac4fbbb43460a94a981d55 100644
 --- a/apps/web/src/components/chat/composerCommandKey.ts
@@ -9138,10 +9171,10 @@ index 0000000000000000000000000000000000000000..d8cd59d26b77b1b829a130d765163791
 +}
 diff --git a/apps/web/src/components/j3/client-settings.json b/apps/web/src/components/j3/client-settings.json
 new file mode 100644
-index 0000000000000000000000000000000000000000..2b2051a85e2588ee6084a0366bc5fe1fc02ac43d
+index 0000000000000000000000000000000000000000..a002f73dbe19093f33a55883acc8548031041feb
 --- /dev/null
 +++ b/apps/web/src/components/j3/client-settings.json
-@@ -0,0 +1,24 @@
+@@ -0,0 +1,23 @@
 +{
 +  "usageLimitsShowUsed": true,
 +  "panelAnimationDurationMs": 0,
@@ -9150,7 +9183,6 @@ index 0000000000000000000000000000000000000000..2b2051a85e2588ee6084a0366bc5fe1f
 +  "sidebarProjectGroupingMode": "repository",
 +  "sidebarProjectSortOrder": "updated_at",
 +  "sidebarThreadSortOrder": "updated_at",
-+  "followUpBehavior": "queue",
 +  "toolCallVisibility": "showAll",
 +  "browserLinkTarget": "app",
 +  "browserSearchEngine": "duckduckgo",
@@ -9380,12 +9412,14 @@ index 0000000000000000000000000000000000000000..d3915ff7d81070fb5dc15da7acfde5eb
 +}
 diff --git a/apps/web/src/components/j3/desktopProfile.test.ts b/apps/web/src/components/j3/desktopProfile.test.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..d7a5e7d2788a191cd726af4f1fa6b71a0b0913e7
+index 0000000000000000000000000000000000000000..8188a8bf2aeb6f8eb7d9208a7da92e9ea0c9b551
 --- /dev/null
 +++ b/apps/web/src/components/j3/desktopProfile.test.ts
-@@ -0,0 +1,70 @@
+@@ -0,0 +1,133 @@
 +import { it, expect, vi } from "vite-plus/test";
-+import { DEFAULT_CLIENT_SETTINGS } from "@t3tools/contracts/settings";
++import { type ClientSettings, DEFAULT_CLIENT_SETTINGS } from "@t3tools/contracts/settings";
++import { J3_SETTINGS_KEY, readProfile, saveProfile } from "./desktopProfile";
++import { readBrowserClientSettings } from "../../clientPersistenceStorage";
 +import { createLocalApi } from "../../localApi";
 +import { resolveThreadDetailsVisibility } from "../chat/threadDetailsItems";
 +import { readThemePreference } from "../../hooks/useTheme";
@@ -9454,12 +9488,73 @@ index 0000000000000000000000000000000000000000..d7a5e7d2788a191cd726af4f1fa6b71a
 +    vi.unstubAllGlobals();
 +  }
 +});
++
++it.each(["desktop", "browser"])("leaves follow-ups with T3 on %s", async (client) => {
++  const storage = new Map<string, string>();
++  let stock: ClientSettings | null = null;
++  const desktopBridge = {
++    getClientSettings: async () => stock,
++    setClientSettings: async (settings: ClientSettings) => {
++      stock = settings;
++    },
++  };
++  vi.stubGlobal("window", {
++    localStorage: {
++      getItem: (k: string) => storage.get(k) ?? null,
++      setItem: (k: string, v: string) => storage.set(k, v),
++    },
++    desktopBridge: client === "desktop" ? desktopBridge : undefined,
++  });
++  try {
++    const api = createLocalApi().persistence;
++    const read = async () => (await createLocalApi().persistence.getClientSettings())!;
++    const bundled = () => (client === "desktop" ? stock : readBrowserClientSettings());
++    expect((await read()).followUpBehavior).toBe("steer");
++    expect(storage.size).toBe(0);
++    await api.setClientSettings({ ...(await read()), followUpBehavior: "queue" });
++    expect(bundled()?.followUpBehavior).toBe("queue");
++    expect(JSON.parse(storage.get(J3_SETTINGS_KEY)!)).not.toHaveProperty("followUpBehavior");
++    expect((await read()).followUpBehavior).toBe("queue");
++    await api.setClientSettings({ ...(await read()), boringSidebarEnabled: false });
++    expect((await read()).followUpBehavior).toBe("queue");
++    await api.setClientSettings({ ...(await read()), followUpBehavior: "steer" });
++    expect(bundled()?.followUpBehavior).toBe("steer");
++    expect((await read()).followUpBehavior).toBe("steer");
++  } finally {
++    vi.unstubAllGlobals();
++  }
++});
++
++it.each([
++  ["steer", "queue"],
++  ["queue", "steer"],
++  ["steer", "invalid"],
++] as const)("respects T3 %s over a legacy J3 snapshot containing %s", async (choice, old) => {
++  const stock = { ...DEFAULT_CLIENT_SETTINGS, followUpBehavior: choice };
++  const snapshot = JSON.stringify({ followUpBehavior: old, boringSidebarEnabled: false });
++  const setItem = vi.fn();
++  const save = vi.fn();
++  vi.stubGlobal("window", { localStorage: { getItem: () => snapshot, setItem } });
++  try {
++    const settings = readProfile(stock);
++    expect(settings.followUpBehavior).toBe(choice);
++    expect(settings.boringSidebarEnabled).toBe(false);
++    expect(setItem).not.toHaveBeenCalled();
++    await saveProfile({ ...settings, boringSidebarEnabled: true }, stock, save);
++    expect(save).not.toHaveBeenCalled();
++    expect(setItem).toHaveBeenCalledTimes(1);
++    expect(setItem).toHaveBeenCalledWith(J3_SETTINGS_KEY, expect.any(String));
++    expect(JSON.parse(setItem.mock.calls[0]![1])).not.toHaveProperty("followUpBehavior");
++  } finally {
++    vi.unstubAllGlobals();
++  }
++});
 diff --git a/apps/web/src/components/j3/desktopProfile.ts b/apps/web/src/components/j3/desktopProfile.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..6eaac964512b37d69e08504820de64d6572fd36c
+index 0000000000000000000000000000000000000000..91e588654203e0cad5867fd976936561751a5b06
 --- /dev/null
 +++ b/apps/web/src/components/j3/desktopProfile.ts
-@@ -0,0 +1,44 @@
+@@ -0,0 +1,50 @@
 +import {
 +  ClientSettingsSchema,
 +  DEFAULT_CLIENT_SETTINGS,
@@ -9471,9 +9566,10 @@ index 0000000000000000000000000000000000000000..6eaac964512b37d69e08504820de64d6
 +
 +// Only J3's device options are local. The desktop still owns every unrelated preference.
 +export const J3_SETTINGS_KEY = "j3:device-options:v1";
-+// Native quit confirmation is enforced by Electron from bundled settings.
++// Keep T3 in charge even if a future J3 preset includes these keys again.
++const stockKeys = new Set<string>(["confirmQuit", "followUpBehavior"]);
 +const keys = [
-+  ...(Object.keys(defaults) as (keyof typeof defaults)[]).filter((key) => key !== "confirmQuit"),
++  ...(Object.keys(defaults) as (keyof typeof defaults)[]).filter((key) => !stockKeys.has(key)),
 +  "threadDetailsOrder",
 +  "threadDetailsUsageEnabled",
 +] as const;
@@ -9485,7 +9581,12 @@ index 0000000000000000000000000000000000000000..6eaac964512b37d69e08504820de64d6
 +  let local = select(decode(defaults));
 +  try {
 +    const raw = window.localStorage.getItem(J3_SETTINGS_KEY);
-+    if (raw) local = select(decode({ ...defaults, ...JSON.parse(raw) }));
++    if (raw) {
++      // Old snapshots copied the Queue preset even on unrelated edits.
++      const options = { ...defaults, ...JSON.parse(raw) };
++      for (const key of stockKeys) delete options[key];
++      local = select(decode(options));
++    }
 +  } catch {
 +    // Malformed or inaccessible device storage leaves the shipped profile intact.
 +  }
