@@ -1,0 +1,12 @@
+J3 Glass • Custom frontend for T3 Desktop 0.1.18
+
+Unofficial community project. J3 Glass is independent of T3 Tools, Inc. and
+the author of J3 Code. Neither maintains or endorses this distribution.
+
+Based on T3 Code v0.1.18 by T3 Tools, Inc.
+https://github.com/pingdotgg/t3code/tree/54edf6af83e72fefa86c2977afdd762b9075101c
+Interface, themes and icon adapted from J3 Code by JeremyUlysSoft.
+https://github.com/jeremy-prt/j3-code/tree/a50427060aad9a8f77b6452d77c726f25edc509b
+
+Source and instructions at https://github.com/0x6851/j3-glass/tree/v0.1.18
+See LICENSE.txt and third-party-licenses.json for license notices.
