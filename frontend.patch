@@ -962,22 +962,33 @@ index e8d4bd3032a7281883219d530c1f3fa0d0fc5e70..254e459d18bbac6c641efce7a927e5ef
                  dir="auto"
                  className={cn(
 diff --git a/apps/web/src/components/Icons.tsx b/apps/web/src/components/Icons.tsx
-index 5a365402109434e1376d72508f6a973e74e59fb4..56d34584d1d702ec250027eff6ee193044ea2182 100644
+index 5a365402109434e1376d72508f6a973e74e59fb4..ad0d176780c229bd0f2d55f8637053af19e7ea5c 100644
 --- a/apps/web/src/components/Icons.tsx
 +++ b/apps/web/src/components/Icons.tsx
-@@ -668,6 +668,19 @@ export const UserFilledIcon: Icon = (props) => (
+@@ -592,8 +592,9 @@ function FilledGlyphIcon({
+   ...props
+ }: SVGProps<SVGSVGElement> & { shape: ReactNode; glyph?: string; accent?: string }) {
+   const maskId = useId();
++  // Keep the FilledGlyphIcon and project icons inside their rows even before the CSS loads.
+   return (
+-    <svg viewBox="0 0 24 24" fill="currentColor" {...props}>
++    <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" {...props}>
+       <mask id={maskId}>
+         <rect width="24" height="24" fill="white" />
+         {glyph ? (
+@@ -668,6 +669,19 @@ export const UserFilledIcon: Icon = (props) => (
    />
  );
  
 +/** J3: the outline cloud was too faint beside the time. */
 +export const CloudFilledIcon: Icon = (props) => (
-+  <svg viewBox="0 0 24 24" fill="currentColor" {...props}>
++  <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" {...props}>
 +    <path d="M17.5 20H9A8 8 0 1 1 16.4 9h1.1a5.5 5.5 0 1 1 0 11Z" />
 +  </svg>
 +);
 +
 +export const FolderFilledIcon: Icon = (props) => (
-+  <svg viewBox="0 0 24 24" fill="currentColor" {...props}>
++  <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" {...props}>
 +    <path d="M2 6.5A2.5 2.5 0 0 1 4.5 4h4.3a2.5 2.5 0 0 1 1.77.73L12.3 6.5h7.2A2.5 2.5 0 0 1 22 9v8.5a2.5 2.5 0 0 1-2.5 2.5h-15A2.5 2.5 0 0 1 2 17.5Z" />
 +  </svg>
 +);
@@ -1060,7 +1071,7 @@ index dd80b5277e19d63e26755e35909f1eaeecf09d5d..c48bc2bdf38f4d48324ddc16f4161309
  
    if (emoji) {
 diff --git a/apps/web/src/components/ProjectMonogram.tsx b/apps/web/src/components/ProjectMonogram.tsx
-index b073caa023e15bae03a15f2d1ea8eea4e732a2de..6263eeb31b1d43c9d80f9087ac8aa046af5a9895 100644
+index b073caa023e15bae03a15f2d1ea8eea4e732a2de..e4422c961764ece667d47b66c74146198dfa28aa 100644
 --- a/apps/web/src/components/ProjectMonogram.tsx
 +++ b/apps/web/src/components/ProjectMonogram.tsx
 @@ -13,6 +13,7 @@ export function ProjectMonogram({
@@ -1071,8 +1082,12 @@ index b073caa023e15bae03a15f2d1ea8eea4e732a2de..6263eeb31b1d43c9d80f9087ac8aa046
    // Wrap the tile to avoid menu/button SVG margin trimming.
    return (
      <span
-@@ -23,22 +24,20 @@ export function ProjectMonogram({
+@@ -21,24 +22,24 @@ export function ProjectMonogram({
+       className={cn("inline-flex size-4 shrink-0 items-center justify-center", className)}
+     >
        <svg
++        width="16"
++        height="16"
          viewBox="0 0 16 16"
          className={cn(
 -          "size-full overflow-hidden rounded-[25%] font-mono select-none",

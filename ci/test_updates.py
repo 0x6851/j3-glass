@@ -41,6 +41,16 @@ class ReleaseTests(unittest.TestCase):
                       'current: APP_VERSION']:
             self.assertTrue(value in patch, f"Missing {value}")
 
+    def test_sidebar_icon_dimensions_before_css(self):
+        patch = (ROOT / "frontend.patch").read_text()
+        # Removed lines in the patch describe the original T3 icons.
+        patch = "\n".join(line for line in patch.splitlines() if not line.startswith("-"))
+        for name in ("FolderFilledIcon", "CloudFilledIcon", "FilledGlyphIcon"):
+            start = patch.index(name)
+            svg = patch[start:].split("<svg ", 1)[1].split(">", 1)[0]
+            self.assertIn('width="', svg, name)
+            self.assertIn('height="', svg, name)
+
     def test_candidate_site(self):
         from render import rewrite
         old = dict(version="0.1.18", t3="1"*40, j3="2"*40)
