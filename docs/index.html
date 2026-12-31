@@ -19,7 +19,7 @@
     <a href="#top" class="brand" aria-label="J3 Glass home"><img src="icon.svg" width="46" height="46" alt=""></a>
     <nav aria-label="Main">
       <a href="#install">Install</a>
-      <a href="https://github.com/0x6851/j3-glass/releases/tag/v0.1.18">Release notes</a>
+      <a href="https://github.com/0x6851/j3-glass/releases/tag/v0.1.18-glass.11ab8cac29a5">Release notes</a>
       <a href="https://github.com/0x6851/j3-glass">GitHub <span aria-hidden="true">↗</span></a>
     </nav>
   </header>
@@ -27,7 +27,7 @@
     <div class="hero">
       <h1>J3 <i>Glass</i></h1>
       <p>A frosted workspace for T3 Desktop 0.1.18</p>
-      <a class="download" href="https://github.com/0x6851/j3-glass/releases/download/v0.1.18/J3-Glass-0.1.18.zip">
+      <a class="download" href="https://github.com/0x6851/j3-glass/releases/download/v0.1.18-glass.11ab8cac29a5/J3-Glass-0.1.18-11ab8cac29a5.zip">
         <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4q0 1 1 1h14q1 0 1-1v-4"/></svg>
         Download ZIP
       </a>
@@ -36,9 +36,10 @@
     <figure>
       <div class="frame">
         <div class="toolbar">
-          <div class="switch" role="group" aria-label="Preview theme">
+          <div class="switch" role="group" aria-label="Preview workspace">
             <button aria-pressed="true" data-src="glass.png">Glass</button>
             <button aria-pressed="false" data-src="opaque.png">Opaque</button>
+            <button aria-pressed="false" data-src="inbox.png">Inbox</button>
           </div>
           <button id="expand" aria-label="Enlarge screenshot" aria-haspopup="dialog">
             <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5"/></svg>
@@ -46,17 +47,17 @@
         </div>
         <a href="glass.png" id="image" aria-label="Open full-size screenshot"><img id="shot" width="1420" height="880" fetchpriority="high" src="glass.png" alt="Glass theme with project threads on the left and sample session and weekly usage on the right"></a>
       </div>
-      <figcaption>Project folders on the left, provider usage on the right. Preview shows sample data.</figcaption>
+      <figcaption>Switch between project folders and an inbox sorted by urgency. Preview shows sample data.</figcaption>
     </figure>
     <section id="install" aria-labelledby="setup">
       <h2 id="setup">Set up on Windows</h2>
       <p class="intro">For T3 Desktop <strong>0.1.18 only</strong>. Save your drafts before switching. The window will reload.</p>
       <ol>
-        <li><h3>Extract the ZIP</h3><p>Right-click <strong>J3-Glass-0.1.18.zip</strong> and choose <strong>Extract All…</strong>. Keep the extracted folder somewhere permanent.</p></li>
+        <li><h3>Extract the ZIP</h3><p>Right-click <strong>J3-Glass-0.1.18-11ab8cac29a5.zip</strong> and choose <strong>Extract All…</strong>. Keep the extracted folder somewhere permanent.</p></li>
         <li><h3>Open the frontend picker</h3><p>In T3 Desktop, press <kbd>Ctrl</kbd> + <kbd>K</kbd>. Search for <strong>Custom frontend</strong> and choose <strong>Configure…</strong>.</p></li>
         <li><h3>Choose the folder</h3><p>Click <strong>Browse…</strong> and select the folder containing <code>index.html</code>. Choose <strong>Trust and Use</strong> if you trust the build.</p></li>
       </ol>
-      <aside><strong>Before you trust a frontend</strong><p>It can read conversations, access connected environments and run commands with your permissions. You can <a href="https://github.com/0x6851/j3-glass/tree/v0.1.18">review the source</a> and <a href="https://github.com/0x6851/j3-glass/releases/download/v0.1.18/J3-Glass-0.1.18.zip.sha256">download the SHA-256 checksum</a>. Windows Desktop testing is still pending.</p></aside>
+      <aside><strong>Before you trust a frontend</strong><p>It can read conversations, access connected environments and run commands with your permissions. You can <a href="https://github.com/0x6851/j3-glass/tree/v0.1.18-glass.11ab8cac29a5">review the source</a> and <a href="https://github.com/0x6851/j3-glass/releases/download/v0.1.18-glass.11ab8cac29a5/J3-Glass-0.1.18-11ab8cac29a5.zip.sha256">download the SHA-256 checksum</a>. Windows Desktop testing is still pending.</p></aside>
     </section>
     <section aria-labelledby="help">
       <h2 id="help">Using J3 Glass</h2>
@@ -64,7 +65,7 @@
       <details><summary>Can I paste this page’s URL into T3?</summary><p>This page hosts the download guide. T3’s URL option needs a compatible development server. Use the extracted folder for this release.</p></details>
       <details><summary>How do I change the glass effect?</summary><p>In <strong>Settings → Appearance</strong>, select <strong>J3 Glass</strong> or the opaque <strong>J3</strong> theme. Under <strong>Interface → J3 Glass wallpaper</strong> you can pick a local image. The blur applies to the in-app wallpaper. Other windows stay private.</p></details>
       <details><summary>Where are the usage meters?</summary><p>Open a conversation, then use <strong>Toggle thread details panel</strong> in the command palette. Expand your provider under <strong>Usage</strong> to see the percentage used for each limit it reports. Readings depend on the provider.</p></details>
-      <details><summary>What happens to my projects and conversations?</summary><p>The frontend uses your existing desktop connections. The sidebar groups threads by repository. J3 stores its own appearance preferences locally. Other settings you change may carry over to the bundled frontend.</p><p>J3 skips the single-thread archive confirmation by default. <strong>Ctrl+Shift+Backspace</strong> archives the active thread. Find it again in <strong>Settings → Archive</strong>.</p></details>
+      <details><summary>What happens to my projects and conversations?</summary><p>The frontend uses your existing desktop connections. Projects groups threads by repository. Inbox sorts them into Needs you, Done and Already read. With remote machines connected, use Machine clouds to show names and choose colors. J3 stores its own appearance preferences locally. Other settings you change may carry over to the bundled frontend.</p><p>J3 skips the single-thread archive confirmation by default. <strong>Ctrl+Shift+Backspace</strong> archives the active thread. Find it again in <strong>Settings → Archive</strong>.</p></details>
     </section>
   </main>
   <footer>

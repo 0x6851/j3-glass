@@ -2,7 +2,7 @@
 
 An unofficial custom frontend for **T3 Desktop 0.1.18**. This community build is independent of T3 Tools, Inc. and the J3 Code author. Neither maintains or endorses it.
 
-[Download J3-Glass-0.1.18.zip](https://github.com/0x6851/j3-glass/releases/download/v0.1.18/J3-Glass-0.1.18.zip) · [Screenshots and setup](https://0x6851.github.io/j3-glass/) · [SHA-256](https://github.com/0x6851/j3-glass/releases/download/v0.1.18/J3-Glass-0.1.18.zip.sha256)
+[Download J3-Glass-0.1.18-11ab8cac29a5.zip](https://github.com/0x6851/j3-glass/releases/download/v0.1.18-glass.11ab8cac29a5/J3-Glass-0.1.18-11ab8cac29a5.zip) · [Screenshots and setup](https://0x6851.github.io/j3-glass/) · [SHA-256](https://github.com/0x6851/j3-glass/releases/download/v0.1.18-glass.11ab8cac29a5/J3-Glass-0.1.18-11ab8cac29a5.zip.sha256)
 
 ![J3 Glass with a sample conversation, project sidebar and example provider usage](docs/glass.png)
 
@@ -10,7 +10,7 @@ An unofficial custom frontend for **T3 Desktop 0.1.18**. This community build is
 
 Check **About T3 Code** for version **0.1.18**. This build has been checked in Chromium on Linux. Its Windows Desktop session is still unverified.
 
-1. Download **J3-Glass-0.1.18.zip** under [release assets](https://github.com/0x6851/j3-glass/releases/tag/v0.1.18). GitHub’s automatic “Source code” archives are for developers.
+1. Download **J3-Glass-0.1.18-11ab8cac29a5.zip** under [release assets](https://github.com/0x6851/j3-glass/releases/tag/v0.1.18-glass.11ab8cac29a5). GitHub’s automatic “Source code” archives are for developers.
 2. Use **Extract All…** and keep the folder. Save any unsent drafts.
 3. Inside T3 Desktop press **Ctrl+K → Custom frontend → Configure…**. Alternatively, tap **Alt** to reveal **View → Use Custom Frontend…**.
 4. Choose **Browse…** and select the folder that directly contains `index.html`. Choose **Trust and Use** only if you trust this build and future changes to the folder.
@@ -22,7 +22,7 @@ Check **About T3 Code** for version **0.1.18**. This build has been checked in C
 ## What changes
 
 - **Appearance** includes J3 Glass and an opaque J3 theme. The frosted surface blurs an in-app wallpaper. Choose a local image in **Settings → Appearance → Interface → J3 Glass wallpaper**. The stock desktop window stays opaque to other windows.
-- The sidebar groups threads by repository. Nested chats depend on relationships available from the server or creation events seen when opening the parent. Thread groups still depend on the server setting in Labs.
+- **Projects** groups threads by repository by default. **Inbox** sorts them into **Needs you**, **Done** and **Already read**. With remote machines connected, open **Machine clouds** to choose colors or display machine names. Nested chats depend on relationships available from the server or creation events seen when opening the parent. Thread groups still depend on the server setting in Labs.
 - Open **Toggle thread details panel**, then expand a provider in **Usage**. Meters show how much of the reported limits you have used. Providers supply different data. The screenshots use sample values.
 - Right Ctrl is the Windows dictation shortcut. **Ctrl+Shift+Backspace** archives the active thread. Single-thread archive confirmation is off by default. Find archived threads in **Settings → Archive**.
 - J3 saves its own UI choices on this device. Other settings you edit may carry over. The desktop continues to manage the backend, sessions, updates and quit confirmation. Native macOS window effects, shell startup modifications and a separate desktop app are outside this package.

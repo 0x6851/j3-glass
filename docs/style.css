@@ -107,3 +107,6 @@ html:has(dialog[open]){overflow:hidden}
   #close{position:sticky;right:0;top:0;background:#0b131f;margin:0 0 4px auto}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}.download:is(:hover,:active){transform:none}}
+
+li strong{overflow-wrap:anywhere}
+@media(max-width:390px){.switch button{width:19vw}}

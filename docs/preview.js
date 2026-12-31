@@ -8,7 +8,7 @@ for (const button of themes) {
   button.addEventListener('click', () => {
     for (const theme of themes) theme.setAttribute('aria-pressed', String(theme === button));
     image.href = shot.src = button.dataset.src;
-    shot.alt = button.textContent + ' theme with project threads on the left and sample session and weekly usage on the right';
+    shot.alt = button.dataset.src === 'inbox.png' ? 'Inbox with threads sorted by urgency and sample provider usage' : button.textContent + ' theme with project threads on the left and sample session and weekly usage on the right';
   });
 }
 

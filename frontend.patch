@@ -4045,20 +4045,7 @@ index 2e9d2f6a390da39f8afa6fa9b4c5975d13b1281b..d7d3bdd38c9c2b14e07789476fb73d7a
 +  const gt = useGT();
 +  const { pickerProps } = useProjectPicker(target);
 +  return (
-     <DraftHeroProjectPicker
--      pickableGroups={pickableGroups}
--      activeProjectRef={activeProjectRef}
--      activeProjectKey={activeProjectKey}
--      resolvedProjectTitle={resolvedProjectTitle}
--      isScratchDraft={isScratchDraft}
--      showProjectEnvironments={showProjectEnvironments}
--      primaryEnvironmentId={primaryEnvironmentId}
--      environmentMachineById={environmentMachineById}
--      keybindings={keybindings}
--      scratchWorkspaceRootFor={scratchWorkspaceRootFor}
--      onSelectProject={selectProject}
--      onOpenAddProject={openAddProject}
--    />
++    <DraftHeroProjectPicker
 +      {...pickerProps}
 +      align="start"
 +      tooltip={target.draftId === null ? gt`New thread in...` : gt`Choose a project`}
@@ -4101,7 +4088,20 @@ index 2e9d2f6a390da39f8afa6fa9b4c5975d13b1281b..d7d3bdd38c9c2b14e07789476fb73d7a
 +    ? gt`No project`
 +    : (resolvedProjectTitle ?? gt`Choose a project`);
 +  const projectSelector = canChooseProject ? (
-+    <DraftHeroProjectPicker
+     <DraftHeroProjectPicker
+-      pickableGroups={pickableGroups}
+-      activeProjectRef={activeProjectRef}
+-      activeProjectKey={activeProjectKey}
+-      resolvedProjectTitle={resolvedProjectTitle}
+-      isScratchDraft={isScratchDraft}
+-      showProjectEnvironments={showProjectEnvironments}
+-      primaryEnvironmentId={primaryEnvironmentId}
+-      environmentMachineById={environmentMachineById}
+-      keybindings={keybindings}
+-      scratchWorkspaceRootFor={scratchWorkspaceRootFor}
+-      onSelectProject={selectProject}
+-      onOpenAddProject={openAddProject}
+-    />
 +      {...pickerProps}
 +      align="center"
 +      tooltip={isScratchDraft ? null : resolvedProjectTitle}
@@ -5812,14 +5812,7 @@ index 99a387daf8f1422a03c91597e0f8d5245796c37f..6d0bd2e7410eef996b3648bd6eb5f8d5
 -                    },
 -                  )}`
 -                : gt`Some tasks are waiting for a free CPU.`}
-+      <Collapsible open={open} onOpenChange={setOpen} className="min-w-0">
-+        <CollapsibleTrigger render={<ThreadDetailsControl />} className="group/load">
-+          <CpuIcon className={THREAD_DETAILS_PANEL_ICON_CLASS} aria-hidden />
-+          <span className="flex min-w-0 items-baseline gap-1.5">
-+            <span className="truncate">{gt`Machine`}</span>
-+            <span className="truncate text-xs font-normal text-muted-foreground group-aria-expanded/load:hidden">
-+              {cpuLabel}
-             </span>
+-            </span>
 -          }
 -        />
 -        <UsageRow
@@ -5835,7 +5828,14 @@ index 99a387daf8f1422a03c91597e0f8d5245796c37f..6d0bd2e7410eef996b3648bd6eb5f8d5
 -              {pressure?.memory === undefined || pressure.memory === "none"
 -                ? gt`${{ available: formatBytes(snapshot.availableMemoryBytes) }} available`
 -                : gt`Agents keep waiting while the system frees up memory.`}
--            </span>
++      <Collapsible open={open} onOpenChange={setOpen} className="min-w-0">
++        <CollapsibleTrigger render={<ThreadDetailsControl />} className="group/load">
++          <CpuIcon className={THREAD_DETAILS_PANEL_ICON_CLASS} aria-hidden />
++          <span className="flex min-w-0 items-baseline gap-1.5">
++            <span className="truncate">{gt`Machine`}</span>
++            <span className="truncate text-xs font-normal text-muted-foreground group-aria-expanded/load:hidden">
++              {cpuLabel}
+             </span>
 -          }
 -        />
 -        {storage !== null ? (
@@ -6223,19 +6223,18 @@ index 510a3b9860f25b2cd0d9597a8f01928ac6456467..70196e9133d797435e52ad9eca3d430a
  /** The thread's context window. The bar fills as context is used; the tick marks auto-compaction. */
  export function ThreadDetailsContext({ usage }: { readonly usage: ContextWindowSnapshot }) {
 -  const maxTokens = usage.maxTokens != null && usage.maxTokens > 0 ? usage.maxTokens : null;
--  const used =
--    maxTokens !== null && usage.usedPercentage !== null
--      ? Math.round(Math.max(0, Math.min(100, usage.usedPercentage)))
--      : null;
-   const threshold = usage.autoCompactThreshold ?? null;
++  const threshold = usage.autoCompactThreshold ?? null;
 +  const maxTokens = effectiveContextWindow(
 +    usage.maxTokens != null && usage.maxTokens > 0 ? usage.maxTokens : null,
 +    threshold,
 +  );
-+  const used =
+   const used =
+-    maxTokens !== null && usage.usedPercentage !== null
+-      ? Math.round(Math.max(0, Math.min(100, usage.usedPercentage)))
 +    maxTokens !== null
 +      ? Math.round(Math.max(0, Math.min(100, (usage.usedTokens / maxTokens) * 100)))
-+      : null;
+       : null;
+-  const threshold = usage.autoCompactThreshold ?? null;
    const { inputTokens = null, cachedInputTokens = null, outputTokens = null } = usage;
    const tick =
      maxTokens !== null && threshold !== null && threshold > 0 && threshold < maxTokens
@@ -14154,7 +14153,7 @@ index 74c0bd0cce2936d7af76e1e8c814fdf250cd21ee..15cb2259f787501dcd72d60224aa48c2
          </AlertDialogTitle>
          {!hasNothingToUpdate ? (
            <AlertDialogDescription>
-@@ -196,23 +213,39 @@ function UpdateEverythingDialogContent({
+@@ -196,22 +213,38 @@ function UpdateEverythingDialogContent({
                  {note}
                </p>
              ))}
@@ -14181,10 +14180,6 @@ index 74c0bd0cce2936d7af76e1e8c814fdf250cd21ee..15cb2259f787501dcd72d60224aa48c2
                    role="row"
                    className="col-span-full grid grid-cols-subgrid border-b pb-1.5 text-muted-foreground text-xs"
                  >
--                  <span role="columnheader">
--                    <T>Machine</T>
--                  </span>
--                  <span role="columnheader">T3 Code</span>
 +                  {showsMachine ? (
 +                    <span role="columnheader">
 +                      <T>Machine</T>
@@ -14192,14 +14187,16 @@ index 74c0bd0cce2936d7af76e1e8c814fdf250cd21ee..15cb2259f787501dcd72d60224aa48c2
 +                  ) : null}
 +                  {showsApp ? <span role="columnheader">T3 Code</span> : null}
                    <span role="columnheader">
-                     <T>Providers</T>
+-                    <T>Machine</T>
++                    <T>Providers</T>
                    </span>
-+                  <span role="columnheader">
+-                  <span role="columnheader">T3 Code</span>
+                   <span role="columnheader">
+-                    <T>Providers</T>
 +                    <T>Version</T>
-+                  </span>
+                   </span>
                    <span role="columnheader" />
                  </div>
-                 {updating.map((row) => (
 @@ -221,29 +254,47 @@ function UpdateEverythingDialogContent({
                      role="row"
                      className="col-span-full grid grid-cols-subgrid border-b border-border/50 py-1.5 last:border-b-0"
@@ -14213,6 +14210,11 @@ index 74c0bd0cce2936d7af76e1e8c814fdf250cd21ee..15cb2259f787501dcd72d60224aa48c2
 -                      {row.app === null && row.skipped !== null ? (
 -                        <span className="text-muted-foreground">
 -                          <T>Skipped</T>
+-                        </span>
+-                      ) : null}
+-                      {row.app === "this-app" ? (
+-                        <span className="block text-muted-foreground text-xs">
+-                          <T>restarts last</T>
 +                    {showsMachine ? (
 +                      <span role="cell" className="max-w-32 min-w-0">
 +                        <span className="sr-only">{row.label}</span>
@@ -14247,11 +14249,6 @@ index 74c0bd0cce2936d7af76e1e8c814fdf250cd21ee..15cb2259f787501dcd72d60224aa48c2
 +                          />
 +                          {toolName(driver)}
                          </span>
--                      ) : null}
--                      {row.app === "this-app" ? (
--                        <span className="block text-muted-foreground text-xs">
--                          <T>restarts last</T>
--                        </span>
 -                      ) : null}
 +                      ))}
                      </span>
